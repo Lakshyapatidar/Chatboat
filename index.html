@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gemini AI Chatbot</title>
+
+  <!-- ✅ Embedded CSS -->
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #121212;
+      margin: 0;
+      padding: 0;
+      color: #fff;
+    }
+    #chatbot-icon {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 60px;
+      height: 60px;
+      background-color: blue;
+      color: white;
+      font-size: 30px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: .2s;
+    }
+    #chatbot-icon:hover { background-color: #b71c1c; transform: scale(1.1); }
+    #chatbot-container {
+      position: fixed;
+      bottom: 80px;
+      right: 20px;
+      width: 350px;
+      height: 450px;
+      background: #1f1f1f;
+      border-radius: 15px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 0 20px black;
+    }
+    .hidden { display: none; }
+    #chatbot-header {
+      background: blue;
+      padding: 15px;
+      font-size: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #chatbot-body {
+      flex: 1;
+      padding: 10px;
+      overflow-y: auto;
+    }
+    .message {
+      margin-bottom: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      max-width: 80%;
+    }
+    .user { align-self: flex-end; background: blue; }
+    .bot { align-self: flex-start; background: #333; }
+    #chatbot-input-container {
+      display: flex;
+      padding: 10px;
+      background: #2c2c2c;
+    }
+    #chatbot-input {
+      flex: 1;
+      padding: 10px;
+      background: #333;
+      color: white;
+      border-radius: 8px;
+      border: 1px solid #444;
+    }
+    #send-btn {
+      margin-left: 10px;
+      padding: 10px 15px;
+      background: blue;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      color: white;
+    }
+    #send-btn:hover { background: #b71c1c; }
+  </style>
+
+</head>
+<body>
+
+  <!-- UI ✅ -->
+  <div id="chatbot-icon">💬</div>
+
+  <div id="chatbot-container" class="hidden">
+    <div id="chatbot-header">
+      Gemini Chatbot
+      <button id="close-btn" style="background:none;border:none;color:white;font-size:20px;cursor:pointer;">×</button>
+    </div>
+
+    <div id="chatbot-body">
+      <div id="chatbot-messages"></div>
+    </div>
+
+    <div id="chatbot-input-container">
+      <input type="text" id="chatbot-input" placeholder="Type a message...">
+      <button id="send-btn">Send</button>
+    </div>
+  </div>
+
+  <!-- ✅ Gemini SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@google/generative-ai/dist/browser.umd.min.js"></script>
+
+  <!-- ✅ Embedded JavaScript -->
+  <script>
+    const API_KEY = "AIzaSyBH9DohZvkfxG9KozXuVTusFVmMcwCSgLs";
+    const genAI = new GoogleGenerativeAI(API_KEY);
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+
+    const icon = document.getElementById("chatbot-icon");
+    const box = document.getElementById("chatbot-container");
+    const close = document.getElementById("close-btn");
+    const input = document.getElementById("chatbot-input");
+    const send = document.getElementById("send-btn");
+    const messages = document.getElementById("chatbot-messages");
+
+    icon.onclick = () => { box.classList.remove("hidden"); icon.style.display = "none"; };
+    close.onclick = () => { box.classList.add("hidden"); icon.style.display = "flex"; };
+
+    function addMessage(msg, type) {
+      const div = document.createElement("div");
+      div.className = `message ${type}`;
+      div.textContent = msg;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMessage(text, "user");
+      input.value = "";
+
+      const loading = document.createElement("div");
+      loading.className = "message bot";
+      loading.textContent = "Typing...";
+      messages.appendChild(loading);
+
+      try {
+        const result = await model.generateContent({
+          contents: [{ role: "user", parts: [{ text }] }]
+        });
+
+        const reply = result.response.text();
+        loading.remove();
+        addMessage(reply, "bot");
+      } catch (e) {
+        loading.remove();
+        addMessage("⚠️ Connection error!", "bot");
+        console.error(e);
+      }
+    }
+
+    send.onclick = sendMessage;
+    input.addEventListener("keypress", e => {
+      if (e.key === "Enter") sendMessage();
+    });
+  </script>
+
+</body>
+</html>
